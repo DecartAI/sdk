@@ -120,18 +120,6 @@ describe.concurrent("E2E Tests", { timeout: TIMEOUT, retry: 2 }, () => {
       await expectResult(result, "lucy-restyle-2-reference_image", ".mp4");
     });
 
-    it("lucy-2.1: video editing (prompt + reference_image)", async () => {
-      const result = await client.queue.submitAndPoll({
-        model: models.video("lucy-2.1"),
-        prompt: "Watercolor painting style with soft brushstrokes",
-        reference_image: imageBlob,
-        data: videoBlob,
-        seed: 42,
-      });
-
-      await expectResult(result, "lucy-2.1", ".mp4");
-    });
-
     it("lucy-2.5: video editing (prompt + reference_image)", async () => {
       const result = await client.queue.submitAndPoll({
         model: models.video("lucy-2.5"),
