@@ -58,7 +58,6 @@ function waitUntil(condition: () => boolean, message: string, timeoutMs = 15_000
 const REALTIME_MODELS: RealTimeModels[] = [
   // Actively served realtime video models and supported aliases.
   "lucy-restyle-2",
-  "lucy-2.1",
   "lucy-2.5",
   "lucy-2.6",
   "lucy-vton-3.5",
@@ -121,7 +120,7 @@ describe.concurrent("Realtime E2E Tests", { timeout: TIMEOUT, retry: 2 }, () => 
     });
   }
 
-  // POST /v1/files + image_ref via realtime. Uses lucy-2.1 to actually exercise
+  // POST /v1/files + image_ref via realtime. Uses lucy-2.6 to actually exercise
   // upstream forwarding through the server's image_ref prologue.
   describe("Files API + image_ref", () => {
     async function pngBlob(width: number, height: number, color = "#3070C0"): Promise<Blob> {
@@ -150,7 +149,7 @@ describe.concurrent("Realtime E2E Tests", { timeout: TIMEOUT, retry: 2 }, () => 
     });
 
     it("connects with initialState.image = ref.id", async () => {
-      const model = models.realtime("lucy-2.1");
+      const model = models.realtime("lucy-2.6");
       const ref = await client.files.upload(await pngBlob(model.width, model.height));
       const syntheticStream = createSyntheticStream(model.width, model.height);
 
@@ -179,7 +178,7 @@ describe.concurrent("Realtime E2E Tests", { timeout: TIMEOUT, retry: 2 }, () => 
     });
 
     it("rt.set({ image: ref.id }) swaps the reference image mid-session", async () => {
-      const model = models.realtime("lucy-2.1");
+      const model = models.realtime("lucy-2.6");
       const [refA, refB] = await Promise.all([
         client.files.upload(await pngBlob(model.width, model.height, "#3070C0")),
         client.files.upload(await pngBlob(model.width, model.height, "#C03070")),
