@@ -19,19 +19,15 @@ import {
 } from "../src/index.js";
 import {
   _resetDeprecationWarnings,
-  canonicalImageModels,
   canonicalModelSchema,
   canonicalRealtimeModels,
   canonicalVideoModels,
-  imageModels,
   modelSchema,
   realtimeModels,
   videoModels,
 } from "../src/shared/model.js";
 
 const MOCK_RESPONSE_DATA = new Uint8Array([0x00, 0x01, 0x02]).buffer;
-const TEST_API_KEY = "test-api-key";
-const BASE_URL = "http://localhost";
 
 describe("Decart SDK", () => {
   describe("createDecartClient", () => {
@@ -103,260 +99,6 @@ describe("Decart SDK", () => {
       expect(decart).toBeDefined();
     });
   });
-
-  describe("Process API", () => {
-    let decart: ReturnType<typeof createDecartClient>;
-    let lastFormData: FormData | null = null;
-    let lastRequest: Request | null = null;
-
-    const createMockHandler = (endpoint: string) => {
-      return http.post(`${BASE_URL}${endpoint}`, async ({ request }) => {
-        lastRequest = request;
-        lastFormData = await request.formData();
-        return HttpResponse.arrayBuffer(MOCK_RESPONSE_DATA, {
-          headers: { "Content-Type": "application/octet-stream" },
-        });
-      });
-    };
-
-    const server = setupServer();
-
-    beforeAll(() => {
-      server.listen({ onUnhandledRequest: "error" });
-    });
-
-    afterAll(() => {
-      server.close();
-    });
-
-    beforeEach(() => {
-      lastFormData = null;
-      lastRequest = null;
-      decart = createDecartClient({
-        apiKey: TEST_API_KEY,
-        baseUrl: BASE_URL,
-      });
-    });
-
-    afterEach(() => {
-      server.resetHandlers();
-    });
-
-    describe("Model Processing", () => {
-      it("processes image-to-image", async () => {
-        server.use(createMockHandler("/v1/generate/lucy-pro-i2i"));
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        const result = await decart.process({
-          model: models.image("lucy-pro-i2i"),
-          prompt: "A cat playing piano",
-          data: testBlob,
-          seed: 42,
-        });
-
-        expect(result).toBeInstanceOf(Blob);
-        expect(lastRequest?.headers.get("x-api-key")).toBe(TEST_API_KEY);
-        expect(lastFormData?.get("prompt")).toBe("A cat playing piano");
-        expect(lastFormData?.get("seed")).toBe("42");
-      });
-
-      it("includes User-Agent header in requests", async () => {
-        server.use(createMockHandler("/v1/generate/lucy-pro-i2i"));
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        await decart.process({
-          model: models.image("lucy-pro-i2i"),
-          prompt: "Test prompt",
-          data: testBlob,
-        });
-
-        const userAgent = lastRequest?.headers.get("user-agent");
-        expect(userAgent).toBeDefined();
-        expect(userAgent).toMatch(/^decart-js-sdk\/[\d.]+-?\w* lang\/js runtime\/[\w./]+$/);
-      });
-
-      it("includes integration parameter in User-Agent header", async () => {
-        const decartWithIntegration = createDecartClient({
-          apiKey: TEST_API_KEY,
-          baseUrl: BASE_URL,
-          integration: "vercel-ai-sdk/3.0.0",
-        });
-
-        server.use(createMockHandler("/v1/generate/lucy-pro-i2i"));
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        await decartWithIntegration.process({
-          model: models.image("lucy-pro-i2i"),
-          prompt: "Test with integration",
-          data: testBlob,
-        });
-
-        const userAgent = lastRequest?.headers.get("user-agent");
-        expect(userAgent).toBeDefined();
-        expect(userAgent).toContain("vercel-ai-sdk/3.0.0");
-        expect(userAgent).toMatch(/^decart-js-sdk\/[\d.]+-?\w* lang\/js vercel-ai-sdk\/3\.0\.0 runtime\/[\w./]+$/);
-      });
-
-      it("processes image-to-image with resolution", async () => {
-        server.use(createMockHandler("/v1/generate/lucy-pro-i2i"));
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        const result = await decart.process({
-          model: models.image("lucy-pro-i2i"),
-          prompt: "A beautiful landscape",
-          data: testBlob,
-          seed: 123,
-          resolution: "480p",
-        });
-
-        expect(result).toBeInstanceOf(Blob);
-        expect(lastRequest?.headers.get("x-api-key")).toBe(TEST_API_KEY);
-        expect(lastFormData?.get("prompt")).toBe("A beautiful landscape");
-        expect(lastFormData?.get("seed")).toBe("123");
-        expect(lastFormData?.get("resolution")).toBe("480p");
-      });
-
-      it("processes image-to-image with enhance_prompt", async () => {
-        server.use(createMockHandler("/v1/generate/lucy-pro-i2i"));
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        const result = await decart.process({
-          model: models.image("lucy-pro-i2i"),
-          prompt: "Make it artistic",
-          data: testBlob,
-        });
-
-        expect(result).toBeInstanceOf(Blob);
-        expect(lastRequest?.headers.get("x-api-key")).toBe(TEST_API_KEY);
-        expect(lastFormData?.get("prompt")).toBe("Make it artistic");
-
-        const dataFile = lastFormData?.get("data") as File;
-        expect(dataFile).toBeInstanceOf(File);
-      });
-
-      it("processes image-to-image with reference_image", async () => {
-        server.use(createMockHandler("/v1/generate/lucy-pro-i2i"));
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-        const testRefBlob = new Blob(["test-ref-image"], { type: "image/png" });
-
-        const result = await decart.process({
-          model: models.image("lucy-pro-i2i"),
-          prompt: "Add the hat from the reference image",
-          data: testBlob,
-          reference_image: testRefBlob,
-          seed: 42,
-        });
-
-        expect(result).toBeInstanceOf(Blob);
-        expect(lastFormData?.get("prompt")).toBe("Add the hat from the reference image");
-        expect(lastFormData?.get("seed")).toBe("42");
-
-        const dataFile = lastFormData?.get("data") as File;
-        expect(dataFile).toBeInstanceOf(File);
-
-        const refImageFile = lastFormData?.get("reference_image") as File;
-        expect(refImageFile).toBeInstanceOf(File);
-      });
-    });
-
-    describe("Abort Signal", () => {
-      it("supports abort signal", async () => {
-        const controller = new AbortController();
-
-        server.use(
-          http.post(`${BASE_URL}/v1/generate/lucy-pro-i2i`, async () => {
-            await new Promise((resolve) => setTimeout(resolve, 100));
-            return HttpResponse.arrayBuffer(MOCK_RESPONSE_DATA, {
-              headers: { "Content-Type": "application/octet-stream" },
-            });
-          }),
-        );
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        const processPromise = decart.process({
-          model: models.image("lucy-pro-i2i"),
-          prompt: "test",
-          data: testBlob,
-          signal: controller.signal,
-        });
-
-        controller.abort();
-
-        await expect(processPromise).rejects.toThrow();
-      });
-    });
-
-    describe("Input Validation", () => {
-      it("validates required inputs for image-to-image", async () => {
-        await expect(
-          decart.process({
-            model: models.image("lucy-pro-i2i"),
-            prompt: "test",
-            // biome-ignore lint/suspicious/noExplicitAny: testing invalid input
-          } as any),
-        ).rejects.toThrow("Invalid inputs");
-      });
-
-      it("validates prompt max length is 1000 characters", async () => {
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        await expect(
-          decart.process({
-            model: models.image("lucy-pro-i2i"),
-            prompt: "a".repeat(1001),
-            data: testBlob,
-          }),
-        ).rejects.toThrow("expected string to have <=1000 characters");
-      });
-    });
-
-    describe("Error Handling", () => {
-      it("handles API errors", async () => {
-        server.use(
-          http.post(`${BASE_URL}/v1/generate/lucy-pro-i2i`, () => {
-            return HttpResponse.text("Internal Server Error", { status: 500 });
-          }),
-        );
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        await expect(
-          decart.process({
-            model: models.image("lucy-pro-i2i"),
-            prompt: "test",
-            data: testBlob,
-          }),
-        ).rejects.toThrow("Processing failed");
-      });
-
-      it("surfaces the detail field of JSON error bodies", async () => {
-        const detail =
-          "Prompt is too long: 362 tokens (maximum 226, including the end-of-sequence token). Please shorten the prompt.";
-        server.use(
-          http.post(`${BASE_URL}/v1/generate/lucy-pro-i2i`, () => {
-            return HttpResponse.json({ detail }, { status: 400 });
-          }),
-        );
-
-        const testBlob = new Blob(["test-image"], { type: "image/png" });
-
-        await expect(
-          decart.process({
-            model: models.image("lucy-pro-i2i"),
-            prompt: "test",
-            data: testBlob,
-          }),
-        ).rejects.toThrow(`Processing failed: 400 - ${detail}`);
-      });
-    });
-  });
 });
 
 describe("Queue API", () => {
@@ -416,6 +158,47 @@ describe("Queue API", () => {
 
       const dataFile = lastFormData?.get("data") as File;
       expect(dataFile).toBeInstanceOf(File);
+    });
+
+    it("includes User-Agent header in requests", async () => {
+      server.use(
+        http.post("http://localhost/v1/jobs/lucy-latest", async ({ request }) => {
+          lastRequest = request;
+          return HttpResponse.json({ job_id: "job_ua", status: "pending" });
+        }),
+      );
+
+      await decart.queue.submit({
+        model: models.video("lucy-latest"),
+        prompt: "Test prompt",
+        data: new Blob(["test-video"], { type: "video/mp4" }),
+      });
+
+      expect(lastRequest?.headers.get("user-agent")).toMatch(/^decart-js-sdk\/[\d.]+-?\w* lang\/js runtime\/[\w./]+$/);
+    });
+
+    it("includes integration parameter in User-Agent header", async () => {
+      const decartWithIntegration = createDecartClient({
+        apiKey: "test-api-key",
+        baseUrl: "http://localhost",
+        integration: "vercel-ai-sdk/3.0.0",
+      });
+      server.use(
+        http.post("http://localhost/v1/jobs/lucy-latest", async ({ request }) => {
+          lastRequest = request;
+          return HttpResponse.json({ job_id: "job_ua", status: "pending" });
+        }),
+      );
+
+      await decartWithIntegration.queue.submit({
+        model: models.video("lucy-latest"),
+        prompt: "Test with integration",
+        data: new Blob(["test-video"], { type: "video/mp4" }),
+      });
+
+      expect(lastRequest?.headers.get("user-agent")).toMatch(
+        /^decart-js-sdk\/[\d.]+-?\w* lang\/js vercel-ai-sdk\/3\.0\.0 runtime\/[\w./]+$/,
+      );
     });
 
     it("submits video-to-video job with optional reference_image", async () => {
@@ -2624,8 +2407,8 @@ describe("Realtime speed capability", () => {
 
 describe("Canonical Model Names", () => {
   describe("Public model registry exports", () => {
-    const latestAliases = ["lucy-latest", "lucy-vton-latest", "lucy-restyle-latest", "lucy-image-latest"];
-    const deprecatedAliases = ["lucy-restyle-v2v", "lucy-pro-i2i"];
+    const latestAliases = ["lucy-latest", "lucy-vton-latest", "lucy-restyle-latest"];
+    const deprecatedAliases = ["lucy-restyle-v2v"];
 
     it("canonical schemas exclude deprecated and latest aliases", () => {
       for (const alias of [...latestAliases, ...deprecatedAliases]) {
@@ -2648,13 +2431,10 @@ describe("Canonical Model Names", () => {
         "lucy-vton-3.6",
         "lucy-restyle-2",
       ]);
-      expect(canonicalImageModels.options).toEqual(["lucy-image-2"]);
       expect(canonicalRealtimeModels.safeParse("lucy-2.1").success).toBe(true);
       expect(canonicalRealtimeModels.safeParse("lucy-latest").success).toBe(false);
       expect(canonicalVideoModels.safeParse("lucy-restyle-2").success).toBe(true);
       expect(canonicalVideoModels.safeParse("lucy-restyle-v2v").success).toBe(false);
-      expect(canonicalImageModels.safeParse("lucy-image-2").success).toBe(true);
-      expect(canonicalImageModels.safeParse("lucy-image-latest").success).toBe(false);
     });
 
     it("public model schemas still accept deprecated and latest aliases", () => {
@@ -2665,8 +2445,6 @@ describe("Canonical Model Names", () => {
       expect(realtimeModels.safeParse("lucy-latest").success).toBe(true);
       expect(videoModels.safeParse("lucy-restyle-latest").success).toBe(true);
       expect(videoModels.safeParse("lucy-restyle-v2v").success).toBe(true);
-      expect(imageModels.safeParse("lucy-image-latest").success).toBe(true);
-      expect(imageModels.safeParse("lucy-pro-i2i").success).toBe(true);
     });
 
     it("resolves model aliases while preserving accepted latest aliases", () => {
@@ -2705,10 +2483,9 @@ describe("Canonical Model Names", () => {
     it("lists all models when called without options", () => {
       const listedModels = listModels();
 
-      expect(listedModels).toHaveLength(22);
+      expect(listedModels).toHaveLength(19);
       expect(listedModels.some((model) => model.kind === "realtime" && model.name === "lucy-2.1")).toBe(true);
       expect(listedModels.some((model) => model.kind === "video" && model.name === "lucy-2.5")).toBe(true);
-      expect(listedModels.some((model) => model.kind === "image" && model.name === "lucy-image-2")).toBe(true);
     });
 
     it("filters by kind without excluding latest or deprecated aliases", () => {
@@ -2750,11 +2527,9 @@ describe("Canonical Model Names", () => {
       expect("canonicalModelSchema" in publicSdk).toBe(false);
       expect("canonicalRealtimeModels" in publicSdk).toBe(false);
       expect("canonicalVideoModels" in publicSdk).toBe(false);
-      expect("canonicalImageModels" in publicSdk).toBe(false);
       expect("modelSchema" in publicSdk).toBe(false);
       expect("realtimeModels" in publicSdk).toBe(false);
       expect("videoModels" in publicSdk).toBe(false);
-      expect("imageModels" in publicSdk).toBe(false);
       expect("modelInputSchemas" in publicSdk).toBe(false);
       expect("modelDefinitionSchema" in publicSdk).toBe(false);
     });
@@ -2872,15 +2647,6 @@ describe("Canonical Model Names", () => {
     });
   });
 
-  describe("Image canonical models", () => {
-    it("lucy-image-2 canonical name works", () => {
-      const model = models.image("lucy-image-2");
-      expect(model.name).toBe("lucy-image-2");
-      expect(model.urlPath).toBe("/v1/generate/lucy-image-2");
-      expect(model.queueUrlPath).toBe("/v1/jobs/lucy-image-2");
-    });
-  });
-
   describe("Latest aliases", () => {
     it("lucy-latest works as realtime model", () => {
       const model = models.realtime("lucy-latest");
@@ -2937,13 +2703,6 @@ describe("Canonical Model Names", () => {
       expect(model.fps).toBe(22);
     });
 
-    it("lucy-image-latest works as image model", () => {
-      const model = models.image("lucy-image-latest");
-      expect(model.name).toBe("lucy-image-latest");
-      expect(model.urlPath).toBe("/v1/generate/lucy-image-latest");
-      expect(model.queueUrlPath).toBe("/v1/jobs/lucy-image-latest");
-    });
-
     it("lucy-latest is both a realtime and video model", () => {
       expect(isRealtimeModel("lucy-latest")).toBe(true);
       expect(isVideoModel("lucy-latest")).toBe(true);
@@ -2969,7 +2728,6 @@ describe("Canonical Model Names", () => {
       models.video("lucy-latest");
       models.video("lucy-vton-latest");
       models.video("lucy-restyle-latest");
-      models.image("lucy-image-latest");
 
       expect(warnSpy).not.toHaveBeenCalled();
       warnSpy.mockRestore();
@@ -2992,11 +2750,6 @@ describe("Canonical Model Names", () => {
     it("lucy-restyle-v2v still works as video model", () => {
       const model = models.video("lucy-restyle-v2v");
       expect(model.name).toBe("lucy-restyle-v2v");
-    });
-
-    it("lucy-pro-i2i still works as image model", () => {
-      const model = models.image("lucy-pro-i2i");
-      expect(model.name).toBe("lucy-pro-i2i");
     });
   });
 

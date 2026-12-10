@@ -68,14 +68,14 @@ body {
   margin-top: 2rem;
 }
 
-.result img {
+.result video {
   max-width: 100%;
   border-radius: 8px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   transition: all 0.25s;
 }
 
-.result img:hover {
+.result video:hover {
   transform: scale(1.03);
   box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
 }

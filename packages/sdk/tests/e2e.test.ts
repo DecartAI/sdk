@@ -52,15 +52,11 @@ describe.concurrent("E2E Tests", { timeout: TIMEOUT, retry: 2 }, () => {
     return outputPath;
   }
 
-  async function expectResult(result: Blob | QueueJobResult, modelName: string, ext: string): Promise<void> {
-    let blob: Blob;
-    if (result instanceof Blob) {
-      blob = result;
-    } else if (result.status === "failed") {
+  async function expectResult(result: QueueJobResult, modelName: string, ext: string): Promise<void> {
+    if (result.status === "failed") {
       throw new Error(`${modelName} job failed. job_id: ${result.job_id}`);
-    } else {
-      blob = result.data;
     }
+    const blob = result.data;
 
     expect(blob).toBeInstanceOf(Blob);
     if (blob.size === 0) {
@@ -69,33 +65,6 @@ describe.concurrent("E2E Tests", { timeout: TIMEOUT, retry: 2 }, () => {
     const path = await saveOutput(blob, modelName, ext);
     console.log(`Saved to: ${path}`);
   }
-
-  describe("Process API - Image Models", () => {
-    it("lucy-image-2: image-to-image (prompt + reference_image)", async () => {
-      const result = await client.process({
-        model: models.image("lucy-image-2"),
-        prompt: "Oil painting in the style of Van Gogh, add the object from the reference image",
-        data: imageBlob,
-        reference_image: imageBlob,
-        seed: 333,
-        enhance_prompt: false,
-      });
-
-      await expectResult(result, "lucy-image-2", ".png");
-    });
-
-    it("lucy-image-latest: image-to-image", async () => {
-      const result = await client.process({
-        model: models.image("lucy-image-latest"),
-        prompt: "Oil painting in the style of Van Gogh",
-        data: imageBlob,
-        seed: 333,
-        enhance_prompt: false,
-      });
-
-      await expectResult(result, "lucy-image-latest", ".png");
-    });
-  });
 
   describe("Queue API - Video Models", () => {
     it("lucy-restyle-2: video restyling (prompt)", async () => {

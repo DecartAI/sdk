@@ -9,7 +9,6 @@ const CANONICAL_MODEL_NAMES = [
   "lucy-vton-3.5",
   "lucy-vton-3.6",
   "lucy-restyle-2",
-  "lucy-image-2",
 ] as const;
 
 const CANONICAL_REALTIME_MODEL_NAMES = [
@@ -28,11 +27,9 @@ const CANONICAL_VIDEO_MODEL_NAMES = [
   "lucy-vton-3.6",
   "lucy-restyle-2",
 ] as const;
-const CANONICAL_IMAGE_MODEL_NAMES = ["lucy-image-2"] as const;
 
 export const canonicalRealtimeModels = z.enum(CANONICAL_REALTIME_MODEL_NAMES);
 export const canonicalVideoModels = z.enum(CANONICAL_VIDEO_MODEL_NAMES);
-export const canonicalImageModels = z.enum(CANONICAL_IMAGE_MODEL_NAMES);
 export const canonicalModelSchema = z.enum(CANONICAL_MODEL_NAMES);
 export type CanonicalModel = z.infer<typeof canonicalModelSchema>;
 
@@ -42,7 +39,6 @@ export type CanonicalModel = z.infer<typeof canonicalModelSchema>;
  */
 export const modelAliases = {
   "lucy-restyle-v2v": "lucy-restyle-2",
-  "lucy-pro-i2i": "lucy-image-2",
 } as const satisfies Record<string, CanonicalModel>;
 
 const _warnedAliases = new Set<string>();
@@ -90,21 +86,12 @@ export const videoModels = z.union([
   // Deprecated names (use canonical names above instead)
   z.literal("lucy-restyle-v2v"),
 ]);
-export const imageModels = z.union([
-  // Canonical name
-  z.literal("lucy-image-2"),
-  // Latest alias (server-side resolution)
-  z.literal("lucy-image-latest"),
-  // Deprecated name (use canonical name above instead)
-  z.literal("lucy-pro-i2i"),
-]);
 
-export const modelSchema = z.union([realtimeModels, videoModels, imageModels]);
+export const modelSchema = z.union([realtimeModels, videoModels]);
 export type Model = z.infer<typeof modelSchema>;
 
 export type RealTimeModels = z.infer<typeof realtimeModels>;
 export type VideoModels = z.infer<typeof videoModels>;
-export type ImageModels = z.infer<typeof imageModels>;
 
 export function isRealtimeModel(model: string): model is RealTimeModels {
   return realtimeModels.safeParse(model).success;
@@ -112,10 +99,6 @@ export function isRealtimeModel(model: string): model is RealTimeModels {
 
 export function isVideoModel(model: string): model is VideoModels {
   return videoModels.safeParse(model).success;
-}
-
-export function isImageModel(model: string): model is ImageModels {
-  return imageModels.safeParse(model).success;
 }
 
 export function isModel(model: string): model is Model {
@@ -171,14 +154,6 @@ const fileInputSchema = z.union([
 ]);
 
 /**
- * Resolution schema for pro models.
- * @param defaultValue - Optional default value (e.g., "720p")
- */
-const proResolutionSchema = () => {
-  return z.enum(["720p", "480p"]).optional().describe("The resolution to use for the generation").default("720p");
-};
-
-/**
  * Resolution schema for video-to-video models (supports 720p).
  */
 const v2vResolutionSchema = z
@@ -186,19 +161,6 @@ const v2vResolutionSchema = z
   .optional()
   .describe("The resolution to use for the generation")
   .default("720p");
-
-const imageEditSchema = z.object({
-  prompt: z.string().min(1).max(1000).describe("The prompt to use for the generation"),
-  data: fileInputSchema.describe(
-    "The image data to use for generation (File, Blob, ReadableStream, URL, or string URL)",
-  ),
-  reference_image: fileInputSchema
-    .optional()
-    .describe("Optional reference image to guide the edit (File, Blob, ReadableStream, URL, or string URL)"),
-  seed: z.number().optional().describe("The seed to use for the generation"),
-  resolution: proResolutionSchema(),
-  enhance_prompt: z.boolean().optional().describe("Whether to enhance the prompt"),
-});
 
 const restyleSchema = z
   .object({
@@ -234,7 +196,6 @@ const videoEdit2Schema = z.object({
 
 export const modelInputSchemas = {
   // Canonical names
-  "lucy-image-2": imageEditSchema,
   "lucy-restyle-2": restyleSchema,
   "lucy-2.1": videoEdit2Schema,
   "lucy-2.5": videoEdit2Schema,
@@ -245,9 +206,7 @@ export const modelInputSchemas = {
   "lucy-latest": videoEdit2Schema,
   "lucy-vton-latest": videoEdit2Schema,
   "lucy-restyle-latest": restyleSchema,
-  "lucy-image-latest": imageEditSchema,
   // Deprecated names (kept for backward compatibility)
-  "lucy-pro-i2i": imageEditSchema,
   "lucy-restyle-v2v": restyleSchema,
 } as const;
 
@@ -290,13 +249,6 @@ export type CustomModelDefinition = Omit<ModelDefinition, "name" | "inputSchema"
   name: string;
   inputSchema?: z.ZodTypeAny;
 };
-
-/**
- * Type alias for model definitions that support synchronous processing.
- * Only image models support the sync/process API.
- * Requires `queueUrlPath` to distinguish from realtime definitions of the same model name.
- */
-export type ImageModelDefinition = ModelDefinition<ImageModels> & { fps: number; queueUrlPath: string };
 
 /**
  * Type alias for model definitions that support queue processing.
@@ -408,38 +360,6 @@ const _models = {
       inputSchema: z.object({}),
     },
   },
-  image: {
-    // Canonical name
-    "lucy-image-2": {
-      urlPath: "/v1/generate/lucy-image-2",
-      queueUrlPath: "/v1/jobs/lucy-image-2",
-      name: "lucy-image-2" as const,
-      fps: 25,
-      width: 1280,
-      height: 704,
-      inputSchema: modelInputSchemas["lucy-image-2"],
-    },
-    // Latest alias (server-side resolution)
-    "lucy-image-latest": {
-      urlPath: "/v1/generate/lucy-image-latest",
-      queueUrlPath: "/v1/jobs/lucy-image-latest",
-      name: "lucy-image-latest" as const,
-      fps: 25,
-      width: 1280,
-      height: 704,
-      inputSchema: modelInputSchemas["lucy-image-latest"],
-    },
-    // Deprecated name
-    "lucy-pro-i2i": {
-      urlPath: "/v1/generate/lucy-pro-i2i",
-      queueUrlPath: "/v1/jobs/lucy-pro-i2i",
-      name: "lucy-pro-i2i" as const,
-      fps: 25,
-      width: 1280,
-      height: 704,
-      inputSchema: modelInputSchemas["lucy-pro-i2i"],
-    },
-  },
   video: {
     // Canonical names
     "lucy-2.1": {
@@ -538,14 +458,13 @@ const _models = {
   },
 } as const;
 
-export type ModelKind = "realtime" | "video" | "image";
+export type ModelKind = "realtime" | "video";
 export type ListedModelDefinition = ModelDefinition & { kind: ModelKind };
 
-const modelKinds = ["realtime", "video", "image"] as const satisfies readonly ModelKind[];
+const modelKinds = ["realtime", "video"] as const satisfies readonly ModelKind[];
 const canonicalSchemasByKind = {
   realtime: canonicalRealtimeModels,
   video: canonicalVideoModels,
-  image: canonicalImageModels,
 } as const;
 
 /**
@@ -600,20 +519,6 @@ export const models = {
   video: <T extends VideoModels>(model: T): ModelDefinition<T> & { fps: number; queueUrlPath: string } => {
     warnDeprecated(model);
     const modelDefinition = _models.video[model];
-    if (!modelDefinition) {
-      throw createModelNotFoundError(model);
-    }
-    return modelDefinition as ModelDefinition<T> & { fps: number; queueUrlPath: string };
-  },
-  /**
-   * Get an image model identifier.
-   *
-   * Available options:
-   *   - `"lucy-image-2"` - Image-to-image editing
-   */
-  image: <T extends ImageModels>(model: T): ModelDefinition<T> & { fps: number; queueUrlPath: string } => {
-    warnDeprecated(model);
-    const modelDefinition = _models.image[model];
     if (!modelDefinition) {
       throw createModelNotFoundError(model);
     }

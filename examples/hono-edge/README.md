@@ -1,6 +1,6 @@
 # Hono Edge Example
 
-A Cloudflare Workers API using Hono demonstrating image and video editing.
+A Cloudflare Workers API using Hono demonstrating video editing.
 
 ## Setup
 
@@ -39,16 +39,7 @@ pnpm deploy
 
 ## Endpoints
 
-These editing endpoints expect `imageDataUrl` / `videoDataUrl` fields containing base64 `data:` URLs.
-
-### Image Editing
-
-```bash
-curl -X POST http://localhost:8787/api/image/generate \
-  -H "Content-Type: application/json" \
-  -d '{"prompt": "A beautiful sunset over mountains", "imageDataUrl": "data:image/png;base64,<base64-image>"}' \
-  --output image.png
-```
+These editing endpoints expect a `videoDataUrl` field containing a base64 `data:` URL.
 
 ### Video Editing
 
@@ -68,7 +59,6 @@ curl http://localhost:8787/api/video/result/abc123 --output video.mp4
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/image/generate` | POST | Edit image from base64 data URL + prompt |
 | `/api/video/generate` | POST | Submit video editing job |
 | `/api/video/status/:id` | GET | Check video job status |
 | `/api/video/result/:id` | GET | Get completed video |

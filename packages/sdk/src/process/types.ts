@@ -1,11 +1,5 @@
 import type { z } from "zod";
-import type {
-  ImageModelDefinition,
-  ImageModels,
-  ModelDefinition,
-  ModelInputSchemas,
-  VideoModels,
-} from "../shared/model";
+import type { ModelDefinition, ModelInputSchemas, VideoModels } from "../shared/model";
 
 /**
  * React Native file object format for file uploads.
@@ -22,40 +16,6 @@ export type FileInput = File | Blob | ReadableStream | URL | string | ReactNativ
 export type InferModelInputs<T extends ModelDefinition> = T["name"] extends keyof ModelInputSchemas
   ? z.input<ModelInputSchemas[T["name"]]>
   : Record<string, never>;
-
-/**
- * Model-specific input documentation for image generation models.
- */
-export interface ImageGenerationInputs {
-  /**
-   * Text description to use for the generation.
-   *
-   * See our [Prompt Engineering](https://docs.platform.decart.ai/models/image/image-generation#prompt-engineering) guide for how to write prompt for Decart image models effectively.
-   */
-  prompt: string;
-}
-
-/**
- * Model-specific input documentation for image editing models.
- */
-export interface ImageEditingInputs {
-  /**
-   * Text description of the changes to apply to the image.
-   *
-   * It's highly recommended to read our [Prompt Engineering for Edits](https://docs.platform.decart.ai/models/image/image-editing#prompt-engineering-for-edits) guide for how to write effective editing prompts.
-   */
-  prompt: string;
-  /**
-   * The data to use for generation (for image-to-image).
-   * Can be a File, Blob, ReadableStream, URL, or string URL.
-   */
-  data?: FileInput;
-  /**
-   * Optional reference image to guide the edit.
-   * Can be a File, Blob, ReadableStream, URL, or string URL.
-   */
-  reference_image?: FileInput;
-}
 
 /**
  * Model-specific input documentation for video models.
@@ -136,26 +96,22 @@ export interface PromptInput {
  * Specific models are checked first, then falls back to category-based selection.
  */
 export type ModelSpecificInputs<T extends ModelDefinition> = T["name"] extends
-  | "lucy-pro-i2i"
-  | "lucy-image-2"
-  | "lucy-image-latest"
-  ? ImageEditingInputs
-  : T["name"] extends "lucy-restyle-v2v" | "lucy-restyle-2" | "lucy-restyle-latest"
-    ? VideoRestyleInputs
-    : T["name"] extends
-          | "lucy-2.1"
-          | "lucy-2.5"
-          | "lucy-2.6"
-          | "lucy-vton-3.5"
-          | "lucy-vton-3.6"
-          | "lucy-latest"
-          | "lucy-vton-latest"
-      ? VideoEdit2Inputs
-      : T["name"] extends ImageModels
-        ? ImageGenerationInputs
-        : T["name"] extends VideoModels
-          ? VideoModelInputs
-          : PromptInput;
+  | "lucy-restyle-v2v"
+  | "lucy-restyle-2"
+  | "lucy-restyle-latest"
+  ? VideoRestyleInputs
+  : T["name"] extends
+        | "lucy-2.1"
+        | "lucy-2.5"
+        | "lucy-2.6"
+        | "lucy-vton-3.5"
+        | "lucy-vton-3.6"
+        | "lucy-latest"
+        | "lucy-vton-latest"
+    ? VideoEdit2Inputs
+    : T["name"] extends VideoModels
+      ? VideoModelInputs
+      : PromptInput;
 
 export interface ProcessInputs {
   /**
@@ -199,47 +155,3 @@ export interface ProcessInputs {
    */
   enhance_prompt?: boolean;
 }
-
-/**
- * ProcessInputs combined with model-specific inputs.
- * This ensures fields have the correct descriptions based on the model type.
- * Add fields to ImageGenerationInputs, ImageEditingInputs, VideoModelInputs, or PromptInput
- * to provide model-specific documentation for any field.
- */
-type ModelSpecificProcessInputs<T extends ModelDefinition> = ProcessInputs & ModelSpecificInputs<T>;
-
-/**
- * Pick only the fields from ModelSpecificProcessInputs that exist in the inferred model inputs,
- * so JSDoc comments will be preserved, while type inference will be accurate.
- */
-type PickDocumentedInputs<T extends ModelDefinition> = Pick<
-  ModelSpecificProcessInputs<T>,
-  keyof ModelSpecificProcessInputs<T> & keyof InferModelInputs<T>
->;
-
-/**
- * Merge documented inputs with inferred inputs, ensuring zod types take precedence
- * while preserving JSDoc comments from ModelSpecificProcessInputs.
- *
- * By intersecting PickDocumentedInputs with InferModelInputs, we get:
- * - JSDoc comments from ModelSpecificProcessInputs (from PickDocumentedInputs)
- * - Accurate types from zod schemas (from InferModelInputs, takes precedence in intersection)
- */
-type MergeDocumentedInputs<T extends ModelDefinition> = PickDocumentedInputs<T> & InferModelInputs<T>;
-
-/**
- * Options for the process client to generate image content.
- * Only image models support the sync/process API.
- *
- * @template T - The image model definition type
- */
-export type ProcessOptions<T extends ImageModelDefinition = ImageModelDefinition> = {
-  /**
-   * The model definition to use.
-   */
-  model: T;
-  /**
-   * Optional `AbortSignal` for canceling the request.
-   */
-  signal?: AbortSignal;
-} & MergeDocumentedInputs<T>;

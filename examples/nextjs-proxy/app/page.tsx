@@ -2,35 +2,36 @@
 
 import { PROXY_ROUTE } from "@decartai/proxy/nextjs";
 import { createDecartClient, models } from "@decartai/sdk";
-import Image from "next/image";
 import { useState } from "react";
 import styles from "./page.module.css";
 
 export default function Home() {
   const [prompt, setPrompt] = useState("");
-  const [sourceImage, setSourceImage] = useState<File | null>(null);
+  const [sourceVideo, setSourceVideo] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {
-    if (!prompt.trim() || !sourceImage) return;
+    if (!prompt.trim() || !sourceVideo) return;
 
     setLoading(true);
     setError(null);
-    setImageUrl(null);
+    setVideoUrl(null);
 
     try {
       const client = createDecartClient({ proxy: PROXY_ROUTE });
-      const blob = await client.process({
-        model: models.image("lucy-image-2"),
+      const result = await client.queue.submitAndPoll({
+        model: models.video("lucy-latest"),
         prompt,
-        data: sourceImage,
+        data: sourceVideo,
       });
-      const url = URL.createObjectURL(blob);
-      setImageUrl(url);
+      if (result.status === "failed") {
+        throw new Error(result.error);
+      }
+      setVideoUrl(URL.createObjectURL(result.data));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to edit image");
+      setError(err instanceof Error ? err.message : "Failed to edit video");
     } finally {
       setLoading(false);
     }
@@ -39,7 +40,7 @@ export default function Home() {
   return (
     <main className={styles.container}>
       <h1 className={styles.title}>Decart SDK - Next.js Proxy Example</h1>
-      <p className={styles.description}>Edit an image using the Decart SDK through the Next.js proxy</p>
+      <p className={styles.description}>Edit a video using the Decart SDK through the Next.js proxy</p>
 
       <div className={styles.form}>
         <input
@@ -54,35 +55,26 @@ export default function Home() {
         <input
           type="file"
           className={styles.input}
-          accept="image/*"
+          accept="video/*"
           disabled={loading}
-          onChange={(e) => setSourceImage(e.target.files?.[0] ?? null)}
+          onChange={(e) => setSourceVideo(e.target.files?.[0] ?? null)}
         />
         <button
           className={styles.button}
           onClick={handleGenerate}
-          disabled={loading || !prompt.trim() || !sourceImage}
+          disabled={loading || !prompt.trim() || !sourceVideo}
           type="button"
         >
-          {loading ? "Editing..." : "Edit Image"}
+          {loading ? "Editing..." : "Edit Video"}
         </button>
       </div>
 
       {error && <div className={styles.error}>Error: {error}</div>}
 
-      {imageUrl && (
+      {videoUrl && (
         <div className={styles.result}>
-          <Image
-            src={imageUrl}
-            alt="Edited"
-            sizes="100vw"
-            width={800}
-            height={450}
-            style={{
-              width: "100%",
-              height: "auto",
-            }}
-          />
+          {/* biome-ignore lint/a11y/useMediaCaption: generated video has no caption track */}
+          <video src={videoUrl} controls />
         </div>
       )}
     </main>
