@@ -41,30 +41,6 @@ app.use("*", async (c, next) => {
   await next();
 });
 
-// Image editing
-app.post("/api/image/generate", async (c) => {
-  try {
-    const client = c.get("decart");
-    const { prompt, imageDataUrl } = await c.req.json<{ prompt?: string; imageDataUrl?: string }>();
-
-    if (!prompt || !imageDataUrl) {
-      return c.json({ error: "prompt and imageDataUrl are required" }, 400);
-    }
-
-    const blob = await client.process({
-      model: models.image("lucy-image-2"),
-      prompt,
-      data: parseBase64DataUrl(imageDataUrl, "image"),
-    });
-
-    return new Response(blob, {
-      headers: { "Content-Type": "image/png" },
-    });
-  } catch (error) {
-    return c.json({ error: String(error) }, 500);
-  }
-});
-
 // Submit video editing job (async)
 app.post("/api/video/generate", async (c) => {
   try {

@@ -60,7 +60,7 @@ app.use(route, handler({
 The frontend:
 1. Loads the Decart SDK from CDN
 2. Creates a client pointing to the proxy endpoint
-3. Uploads a source image from the browser and edits it with a prompt
+3. Uploads a source video from the browser and submits a video editing job
 
 ```javascript
 import { createDecartClient, models } from '@decartai/sdk';
@@ -69,8 +69,8 @@ const client = createDecartClient({
   proxy: '/api/decart',
 });
 
-const blob = await client.process({
-  model: models.image('lucy-image-2'),
+const result = await client.queue.submitAndPoll({
+  model: models.video('lucy-latest'),
   prompt: 'Turn this into a watercolor painting',
   data: sourceFile,
 });
@@ -87,8 +87,8 @@ const blob = await client.process({
 
 1. Start the server: `pnpm dev`
 2. Open `http://localhost:3000` in your browser
-3. Enter a prompt, choose a source image, and click "Edit Image"
-4. The edited image will be generated through the proxy
+3. Enter a prompt, choose a source video, and click "Edit Video"
+4. The edited video will be generated through the proxy
 
 ## Security Notes
 

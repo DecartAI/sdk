@@ -45,7 +45,7 @@ All requests to `/api/decart/*` are automatically proxied to `api.decart.ai` wit
 
 ### Client Side (`app/page.tsx`)
 
-The frontend uses the SDK pointing to the proxy endpoint and uploads a source image directly from the browser:
+The frontend uses the SDK pointing to the proxy endpoint and uploads a source video directly from the browser:
 
 ```typescript
 import { PROXY_ROUTE } from "@decartai/proxy/nextjs";
@@ -55,8 +55,8 @@ const client = createDecartClient({
   proxy: PROXY_ROUTE,
 });
 
-const blob = await client.process({
-  model: models.image("lucy-image-2"),
+const result = await client.queue.submitAndPoll({
+  model: models.video("lucy-latest"),
   prompt: "Turn this into a watercolor painting",
   data: sourceFile,
 });

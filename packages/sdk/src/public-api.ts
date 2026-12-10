@@ -1,7 +1,6 @@
 export type { FilesClient, UploadFileOptions } from "./files/client";
 export type { FileReference, FileUploadInput } from "./files/types";
-export type { ProcessClient } from "./process/client";
-export type { FileInput, ProcessOptions, ReactNativeFile } from "./process/types";
+export type { FileInput, ReactNativeFile } from "./process/types";
 export type { QueueClient } from "./queue/client";
 export type {
   JobStatus,
@@ -61,10 +60,7 @@ export type {
 export {
   type CanonicalModel,
   type CustomModelDefinition,
-  type ImageModelDefinition,
-  type ImageModels,
   isCanonicalModel,
-  isImageModel,
   isModel,
   isRealtimeModel,
   isVideoModel,

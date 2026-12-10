@@ -1,6 +1,6 @@
 # Express API Example
 
-An Express server demonstrating the Decart SDK's Process and Queue APIs.
+An Express server demonstrating the Decart SDK's Queue API.
 
 ## Setup
 
@@ -27,16 +27,7 @@ pnpm dev
 
 ## Endpoints
 
-These editing endpoints expect `imageDataUrl` / `videoDataUrl` fields containing base64 `data:` URLs. This keeps the example self-contained and avoids server-side fetching of arbitrary remote URLs.
-
-### Image Editing
-
-```bash
-curl -X POST http://localhost:3000/api/image/edit \
-  -H "Content-Type: application/json" \
-  -d '{"prompt": "Oil painting style", "imageDataUrl": "data:image/png;base64,<base64-image>"}' \
-  --output image.png
-```
+These editing endpoints expect a `videoDataUrl` field containing a base64 `data:` URL. This keeps the example self-contained and avoids server-side fetching of arbitrary remote URLs.
 
 ### Video Editing
 
@@ -61,7 +52,6 @@ curl -X POST http://localhost:3000/api/video/generate-sync \
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/image/edit` | POST | Edit image from base64 data URL + prompt |
 | `/api/video/generate` | POST | Submit video editing job |
 | `/api/video/status/:id` | GET | Check video job status |
 | `/api/video/result/:id` | GET | Get completed video |

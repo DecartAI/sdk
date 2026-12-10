@@ -75,7 +75,7 @@ describe("Decart Proxy Middleware", () => {
       const testApp = createTestApp({});
       const { port, close } = await startTestServer(testApp);
 
-      const response = await fetch(getProxyUrl(port, "/v1/generate/lucy-pro-i2i"), {
+      const response = await fetch(getProxyUrl(port, "/v1/jobs/lucy-latest"), {
         method: "POST",
       });
 
@@ -91,18 +91,18 @@ describe("Decart Proxy Middleware", () => {
       const { port, close } = await startTestServer(testApp);
 
       mswServer.use(
-        http.post(`${CUSTOM_BASE_URL}/v1/generate/lucy-pro-i2i`, async ({ request }) => {
+        http.post(`${CUSTOM_BASE_URL}/v1/jobs/lucy-latest`, async ({ request }) => {
           lastRequest = request;
           return HttpResponse.json({});
         }),
       );
 
-      await fetch(getProxyUrl(port, "/v1/generate/lucy-pro-i2i"), {
+      await fetch(getProxyUrl(port, "/v1/jobs/lucy-latest"), {
         method: "POST",
       });
 
       expect(lastRequest).not.toBeNull();
-      expect(lastRequest?.url).toContain(`${CUSTOM_BASE_URL}/v1/generate/lucy-pro-i2i`);
+      expect(lastRequest?.url).toContain(`${CUSTOM_BASE_URL}/v1/jobs/lucy-latest`);
 
       await close();
     });
@@ -114,14 +114,14 @@ describe("Decart Proxy Middleware", () => {
       const { port, close } = await startTestServer(app);
 
       mswServer.use(
-        http.post(`${BASE_URL}/v1/generate/lucy-pro-i2i`, async ({ request }) => {
+        http.post(`${BASE_URL}/v1/jobs/lucy-latest`, async ({ request }) => {
           lastRequest = request;
           return HttpResponse.json({});
         }),
       );
 
       const testBody = JSON.stringify({ prompt: "A beautiful sunset over the ocean", resolution: "720p" });
-      const response = await fetch(getProxyUrl(port, "/v1/generate/lucy-pro-i2i"), {
+      const response = await fetch(getProxyUrl(port, "/v1/jobs/lucy-latest"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: testBody,
@@ -130,7 +130,7 @@ describe("Decart Proxy Middleware", () => {
       expect(response.status).toBe(200);
       expect(lastRequest).not.toBeNull();
       expect(lastRequest?.method).toBe("POST");
-      expect(lastRequest?.url).toContain("/v1/generate/lucy-pro-i2i");
+      expect(lastRequest?.url).toContain("/v1/jobs/lucy-latest");
       // The middleware converts body to ArrayBuffer
       if (lastRequest) {
         const body = await lastRequest.arrayBuffer();
@@ -254,7 +254,7 @@ describe("Decart Proxy Middleware", () => {
       const { port, close } = await startTestServer(app);
 
       mswServer.use(
-        http.post(`${BASE_URL}/v1/generate/lucy-pro-i2i`, () => {
+        http.post(`${BASE_URL}/v1/jobs/lucy-latest`, () => {
           return HttpResponse.json(
             { error: "Internal Server Error" },
             {
@@ -265,7 +265,7 @@ describe("Decart Proxy Middleware", () => {
         }),
       );
 
-      const response = await fetch(getProxyUrl(port, "/v1/generate/lucy-pro-i2i"), {
+      const response = await fetch(getProxyUrl(port, "/v1/jobs/lucy-latest"), {
         method: "POST",
       });
 
@@ -292,12 +292,12 @@ describe("Decart Proxy Middleware", () => {
 
       // Trigger a fetch failure
       mswServer.use(
-        http.post(`${BASE_URL}/v1/generate/lucy-pro-i2i`, () => {
+        http.post(`${BASE_URL}/v1/jobs/lucy-latest`, () => {
           return HttpResponse.error();
         }),
       );
 
-      const response = await fetch(getProxyUrl(port, "/v1/generate/lucy-pro-i2i"), {
+      const response = await fetch(getProxyUrl(port, "/v1/jobs/lucy-latest"), {
         method: "POST",
       });
 

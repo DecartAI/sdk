@@ -24,9 +24,9 @@ import { createDecartClient, models } from "@decartai/sdk";
 const client = createDecartClient({ proxy: "/api/decart" });
 
 // Use the client as normal
-const result = await client.process({
-  model: models.image("lucy-image-2"),
+const result = await client.queue.submitAndPoll({
+  model: models.video("lucy-latest"),
   prompt: "Make it look like a watercolor painting",
-  data: imageBlob,
+  data: videoBlob,
 });
 ```

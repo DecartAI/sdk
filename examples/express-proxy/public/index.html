@@ -133,7 +133,7 @@
       display: none;
     }
 
-    .result img {
+    .result video {
       width: 100%;
       border-radius: 8px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -159,7 +159,7 @@
 <body>
   <div class="container">
     <h1>🎨 Decart SDK Proxy Example</h1>
-    <p class="subtitle">Edit an image using the Decart SDK through a secure proxy</p>
+    <p class="subtitle">Edit a video using the Decart SDK through a secure proxy</p>
 
     <form id="generateForm">
       <div class="form-group">
@@ -168,32 +168,32 @@
           type="text"
           id="prompt"
           name="prompt"
-          placeholder="Turn this image into a watercolor painting"
-          value="Turn this image into a watercolor painting"
+          placeholder="Turn this video into a watercolor painting"
+          value="Turn this video into a watercolor painting"
           required
         />
       </div>
 
       <div class="form-group">
-        <label for="sourceImage">Source Image</label>
+        <label for="sourceVideo">Source Video</label>
         <input
           type="file"
-          id="sourceImage"
-          name="sourceImage"
-          accept="image/*"
+          id="sourceVideo"
+          name="sourceVideo"
+          accept="video/*"
           required
         />
       </div>
 
       <button type="submit" id="generateBtn">
-        Edit Image
+        Edit Video
       </button>
     </form>
 
     <div id="status" class="status"></div>
 
     <div id="result" class="result">
-      <img id="resultImage" alt="Edited image" />
+      <video id="resultVideo" controls></video>
     </div>
   </div>
 
@@ -219,13 +219,13 @@
 
       const form = document.getElementById('generateForm');
       const promptInput = document.getElementById('prompt');
-      const sourceImageInput = document.getElementById('sourceImage');
+      const sourceVideoInput = document.getElementById('sourceVideo');
       const generateBtn = document.getElementById('generateBtn');
       const statusDiv = document.getElementById('status');
       const resultDiv = document.getElementById('result');
-      const resultImage = document.getElementById('resultImage');
+      const resultVideo = document.getElementById('resultVideo');
 
-      if (!form || !promptInput || !sourceImageInput || !generateBtn || !statusDiv || !resultDiv || !resultImage) {
+      if (!form || !promptInput || !sourceVideoInput || !generateBtn || !statusDiv || !resultDiv || !resultVideo) {
         console.error('Failed to find required DOM elements');
         return;
       }
@@ -242,12 +242,12 @@
 
       function setLoading(loading) {
         generateBtn.disabled = loading;
-        sourceImageInput.disabled = loading;
+        sourceVideoInput.disabled = loading;
         promptInput.disabled = loading;
         if (loading) {
           generateBtn.innerHTML = '<span class="loading"></span>Editing...';
         } else {
-          generateBtn.textContent = 'Edit Image';
+          generateBtn.textContent = 'Edit Video';
         }
       }
 
@@ -256,15 +256,15 @@
         e.stopPropagation();
 
         const prompt = promptInput.value.trim();
-        const sourceImage = sourceImageInput.files?.[0];
+        const sourceVideo = sourceVideoInput.files?.[0];
 
         if (!prompt) {
           showStatus('Please enter a prompt', 'error');
           return;
         }
 
-        if (!sourceImage) {
-          showStatus('Please choose a source image', 'error');
+        if (!sourceVideo) {
+          showStatus('Please choose a source video', 'error');
           return;
         }
 
@@ -273,23 +273,26 @@
         resultDiv.style.display = 'none';
 
         try {
-          showStatus('Editing image...', 'info');
+          showStatus('Editing video...', 'info');
 
-          const blob = await decartClient.process({
-            model: models.image('lucy-image-2'),
+          const result = await decartClient.queue.submitAndPoll({
+            model: models.video('lucy-latest'),
             prompt,
-            data: sourceImage,
+            data: sourceVideo,
+            onStatusChange: (job) => showStatus(`Job ${job.job_id}: ${job.status}`, 'info'),
           });
+          if (result.status === 'failed') {
+            throw new Error(result.error);
+          }
 
-          const url = URL.createObjectURL(blob);
-          resultImage.src = url;
+          resultVideo.src = URL.createObjectURL(result.data);
           resultDiv.style.display = 'block';
 
-          showStatus('Image edited successfully!', 'success');
+          showStatus('Video edited successfully!', 'success');
         } catch (error) {
-          console.error('Error editing image:', error);
+          console.error('Error editing video:', error);
           showStatus(
-            `Error: ${error instanceof Error ? error.message : 'Failed to edit image'}`,
+            `Error: ${error instanceof Error ? error.message : 'Failed to edit video'}`,
             'error'
           );
         } finally {

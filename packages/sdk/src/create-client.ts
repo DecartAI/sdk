@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { createFilesClient } from "./files/client";
-import { createProcessClient } from "./process/client";
 import { createQueueClient } from "./queue/client";
 import { type ApiKeyProvider, createCredentialSource } from "./realtime/credential";
 import type { CreateRealtime } from "./realtime/factory";
@@ -149,7 +148,7 @@ export const createDecartClientForPlatform = (createRealtime: CreateRealtime, op
   const telemetryEnabled = !("telemetry" in options && options.telemetry === false);
 
   // Realtime (WebRTC) always requires direct API access with API key
-  // Proxy mode is only for HTTP endpoints (process, queue, tokens)
+  // Proxy mode is only for HTTP endpoints (queue, tokens)
   // Note: Realtime will fail at connection time if no API key is provided
   const wsBaseUrl = parsedOptions.data.realtimeBaseUrl || "wss://api.decart.ai";
   const hasExplicitBaseUrl = isProxyMode || parsedOptions.data.baseUrl !== undefined;
@@ -167,12 +166,6 @@ export const createDecartClientForPlatform = (createRealtime: CreateRealtime, op
   // Proxy mode sends no key, so HTTP requests only ask the provider in direct mode.
   const getApiKey =
     apiKeyProvider && !isProxyMode ? createCredentialSource({ apiKey: "", apiKeyProvider }) : () => apiKey || "";
-
-  const process = createProcessClient({
-    baseUrl,
-    getApiKey,
-    integration,
-  });
 
   const queue = createQueueClient({
     baseUrl,
@@ -221,21 +214,6 @@ export const createDecartClientForPlatform = (createRealtime: CreateRealtime, op
       checkConnectivity: realtime.checkConnectivity,
     },
 
-    /**
-     * Client for synchronous image generation.
-     * Only image models support the sync/process API.
-     *
-     * @example
-     * ```ts
-     * const client = createDecartClient({ apiKey: "your-api-key" });
-     * const result = await client.process({
-     *   model: models.image("lucy-pro-i2i"),
-     *   prompt: "Transform into anime style",
-     *   data: imageBlob
-     * });
-     * ```
-     */
-    process,
     /**
      * Client for queue-based async video generation.
      * Only video models support the queue API.

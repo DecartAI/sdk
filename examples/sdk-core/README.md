@@ -22,16 +22,9 @@ pnpm build
 ```sh
 cd examples/sdk-core
 pnpm tsx video/video-to-video.ts
-pnpm tsx image/image-to-image.ts
 ```
 
 ## Examples
-
-### Image Generation
-
-Image models use the synchronous Process API - they return immediately with a Blob.
-
-- `image/image-to-image.ts` - Transform existing image with a prompt (`lucy-image-2`)
 
 ### Video Generation
 
@@ -62,17 +55,6 @@ See `examples/nextjs-realtime` or `examples/react-vite` for runnable demos.
 - `realtime/custom-base-url.ts` - Using a custom WebSocket base URL for realtime connections
 
 ## API Reference
-
-### Image Models (Process API)
-
-```typescript
-// Image-to-image (edit image with prompt)
-const blob = await client.process({
-  model: models.image("lucy-image-2"),
-  prompt: "Transform to watercolor style",
-  data: imageBlob,
-});
-```
 
 ### Video Models (Queue API)
 

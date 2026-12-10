@@ -13,11 +13,9 @@
 
 ## Project Architecture
 
-- **src/index.ts** - Main entry point, exports createDecartClient with realtime and process clients
-- **src/process/** - HTTP API for synchronous image generation
-  - `client.ts` - Process client implementation for model inference
-  - `request.ts` - HTTP request handling and file input processing
-  - `types.ts` - TypeScript types for process API options
+- **src/index.ts** - Main entry point, exports createDecartClient with realtime, queue, tokens and files clients
+- **src/process/** - Shared input types
+  - `types.ts` - File input and model-specific input types used by the queue API
 - **src/queue/** - Queue-based async job processing for video generation
   - `client.ts` - Queue client for submit, status check, and polling
   - `polling.ts` - Polling logic until job completion
@@ -35,7 +33,7 @@
   - `claims.ts` - Claim types and mapping, `decodeClientToken` (no network, no crypto)
   - `verify.ts` - `verifyClientToken`: offline EdDSA/JWKS verification via a lazily `import()`ed jose (JWKS on platform.decart.ai, not api.decart.ai)
 - **src/shared/** - Shared model definitions and types
-  - `model.ts` - Model registry with definitions for realtime, video, and image models
+  - `model.ts` - Model registry with definitions for realtime and video models
   - `request.ts` - Shared HTTP request utilities and file input processing
   - `types.ts` - Common types across APIs (ModelState, etc.)
 - **src/utils/** - Shared utilities
@@ -63,11 +61,11 @@
 
 ## API Design Patterns
 
-- **Factory Functions**: Use `create`* pattern for constructors (createDecartClient, createRealTimeClient, createProcessClient, createQueueClient)
+- **Factory Functions**: Use `create`* pattern for constructors (createDecartClient, createRealTimeClient, createQueueClient)
 - **Options Validation**: Validate all public API options with Zod schemas
 - **Error Messages**: Provide clear, actionable error messages with specific error codes
 - **Type Exports**: Export all public types alongside implementations
-- **Model Registry**: Use `models.realtime()`, `models.video()`, `models.image()` factory functions to access model definitions
+- **Model Registry**: Use `models.realtime()`, `models.video()` factory functions to access model definitions
 - **File Inputs**: Support multiple input types (File, Blob, ReadableStream, URL, string URL)
 
 ## Supported Models
@@ -89,10 +87,6 @@
 - `lucy-vton-3.6` - virtual try-on 3.6 video editing
 - `lucy-restyle-2` - video restyling
 - `lucy-latest`, `lucy-vton-latest`, `lucy-restyle-latest` - Server-resolved aliases (`lucy-latest` → `lucy-2.6`, `lucy-vton-latest` → `lucy-vton-3.6`)
-
-### Image Models (Process API)
-- `lucy-image-2` - image-to-image editing
-- `lucy-image-latest` - Server-resolved alias
 
 ## Adding a Model
 
